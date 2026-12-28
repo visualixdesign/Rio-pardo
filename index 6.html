@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>JOGO DA CIDADE HISTÓRICA — Rio Pardo 3D</title>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;font-family:Arial,sans-serif}#map{position:absolute;inset:0}.panel{position:absolute;z-index:5;top:10px;left:10px;width:min(430px,calc(100vw - 20px));max-height:min(48vh,390px);overflow-y:auto;padding:13px 14px;border-radius:14px;background:rgba(12,20,27,.94);color:#fff;box-shadow:0 8px 30px #0006;backdrop-filter:blur(8px);-webkit-overflow-scrolling:touch}h1{font-size:clamp(15px,3.8vw,19px);line-height:1.2;margin:0 0 5px;letter-spacing:.2px;overflow-wrap:anywhere}.sub{font-size:clamp(11px,2.8vw,13px);color:#b8c7d2;margin-bottom:9px}.status{font-size:11px;line-height:1.35;color:#8fe0ad;margin:0 0 9px}.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.actions button{min-width:0;min-height:40px;border:1px solid #526473;background:#243542;color:#fff;padding:9px 8px;border-radius:9px;font-size:clamp(10px,2.8vw,12px);font-weight:700;line-height:1.15;white-space:normal;overflow-wrap:anywhere}.actions button:active{background:#38566a}.note{font-size:10px;line-height:1.4;color:#aab8c3;margin-top:9px}.legend{position:fixed;z-index:99997;bottom:12px;left:10px;max-width:calc(100vw - 100px);background:#111d25e8;color:#fff;padding:8px 10px;border-radius:10px;font-size:10px;line-height:1.5}.legend b{color:#8fe0ad}.maplibregl-ctrl-group{border-radius:10px!important;overflow:hidden}.maplibregl-popup-content{font:13px Arial;padding:12px;border-radius:10px}.maplibregl-popup-content b{display:block;margin-bottom:4px}
+.gamebar{position:fixed;z-index:99999;left:12px;right:12px;bottom:max(18px,env(safe-area-inset-bottom));display:flex;align-items:flex-end;justify-content:space-between;gap:12px;pointer-events:none}.gamebar button{pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;border:2px solid #d4e4ef;background:rgba(13,28,39,.88);color:#fff;border-radius:14px;font-weight:800;box-shadow:0 3px 12px #0006}.pad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,48px);gap:5px;pointer-events:none}.pad button{width:48px;height:48px;font-size:22px;padding:0;pointer-events:auto}.pad button[data-move="forward"]{grid-column:2;grid-row:1}.pad button[data-move="left"]{grid-column:1;grid-row:2}.pad button[data-move="back"]{grid-column:2;grid-row:2}.pad button[data-move="right"]{grid-column:3;grid-row:2}.pad span{display:none}.drive{display:flex;flex-direction:column;gap:6px;align-items:stretch;width:min(42vw,155px);padding:7px;border-radius:17px;background:rgba(8,17,24,.45);backdrop-filter:blur(5px)}.drive .widebtn{min-height:39px;padding:8px 7px;font-size:11px}.gamebar button.active{background:#267b59;border-color:#9ce5c2;transform:scale(.96)}.gamehint{position:fixed;z-index:99998;left:50%;bottom:160px;transform:translateX(-50%);max-width:calc(100vw - 24px);padding:7px 10px;border-radius:9px;background:#10202ddd;color:#fff;font-size:11px;text-align:center;pointer-events:none}.player-pin{font-size:27px;line-height:1;filter:drop-shadow(0 2px 3px #0009);transform-origin:center}@media(max-width:420px){.panel{top:7px;left:7px;width:calc(100vw - 14px);max-height:25vh;padding:10px}.gamebar{left:8px;right:8px;bottom:max(18px,env(safe-area-inset-bottom));gap:6px}.pad{grid-template-columns:repeat(3,49px);grid-template-rows:repeat(2,49px);gap:4px}.pad button{width:49px;height:49px;font-size:22px}.drive{width:38vw;max-width:145px}.drive .widebtn{font-size:11px;min-height:42px;padding:7px 4px}.gamehint{bottom:125px;font-size:10px}.legend{bottom:145px;left:8px;max-width:calc(100vw - 190px);font-size:9px}}@media(min-width:700px){.gamebar{left:24px;right:24px;bottom:22px}.pad{grid-template-columns:repeat(3,58px);grid-template-rows:repeat(2,58px)}.pad button{width:58px;height:58px}.drive{width:170px}.drive .widebtn{font-size:13px;min-height:44px}.gamehint{bottom:170px}}
+.panel.hidden{display:none}.gamebar,.gamehint,.legend{display:none}.gamebar.visible,.gamehint.visible,.legend.visible{display:flex}.legend.visible{display:block}.destination-chip{position:fixed;z-index:100000;top:10px;right:10px;display:none;border:1px solid #9bb2c2;border-radius:12px;background:#142631ed;color:#fff;padding:11px 14px;font-weight:800}.destination-chip.visible{display:block}.maplibregl-ctrl-attrib{font-size:9px}@media(min-width:700px){.panel{max-height:calc(100vh - 28px)}.actions{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style></head>
+<body><div id="map"></div>
+<div class="panel" id="destinationPanel"><h1>JOGO DA CIDADE HISTÓRICA</h1><div class="sub">Rio Pardo — RS · Escolha seu destino</div><div class="status">● Toque em um destino ou toque diretamente no mapa para começar.</div><div class="actions"><button id="station">ESTAÇÃO — HIGINO</button><button id="center">CENTRO HISTÓRICO</button><button id="wide">EXPLORAR CIDADE</button><button id="top">VISTA DE CIMA</button><button id="tilt">VISTA 3D</button></div><div class="note">Depois de escolher, este painel fecha e aparecem os controles para caminhar e dirigir. Toque em DESTINO para escolher outro lugar.</div></div><button class="destination-chip" id="changeDestination">DESTINO</button>
+<div class="legend" id="legend"><b>MODO JOGO</b><br>Ande e dirija pela cidade<br><span id="modeLabel">A pé</span></div>
+<div class="gamehint" id="gamehint">CONTROLES: setas para andar • ENTRAR NO CARRO para dirigir</div>
+<div class="gamebar" id="gamebar"><div class="pad"><span></span><button data-move="forward">▲</button><span></span><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button></div><div class="drive"><button class="widebtn" id="carToggle">ENTRAR NO CARRO</button><button class="widebtn" data-move="forward">ACELERAR</button><button class="widebtn" data-move="back">RÉ / FREAR</button><button class="widebtn" id="look">OLHAR 3D</button></div></div>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+const center=[-52.3730,-29.9895], station=[-52.38386,-29.97964];
+let player=[...center], heading=0, driving=false, held=new Set(), last=0, gameStarted=false, isPlaying=false;
+const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center,zoom:14.7,pitch:58,bearing:-12,antialias:true});
+map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
+map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-right');
+map.on('load',()=>{
+ const layers=map.getStyle().layers; let labelId=layers.find(l=>l.type==='symbol'&&l.layout&&l.layout['text-field'])?.id;
+ map.addLayer({id:'rp-buildings-3d',source:'openmaptiles','source-layer':'building',type:'fill-extrusion',minzoom:13,paint:{'fill-extrusion-color':['interpolate',['linear'],['coalesce',['get','render_height'],['get','height'],8],0,'#b8a994',12,'#c9bba8',35,'#938779',80,'#77766f'],'fill-extrusion-height':['max',3,['coalesce',['get','render_height'],['get','height'],8]],'fill-extrusion-base':['coalesce',['get','render_min_height'],['get','min_height'],0],'fill-extrusion-opacity':0.88}},labelId);
+ new maplibregl.Marker({color:'#e0a13a'}).setLngLat(station).setPopup(new maplibregl.Popup().setHTML('<b>Estação Férrea Central</b>Higino Leitão — localização indicada pela Prefeitura para a Estação Central.')).addTo(map);
+ new maplibregl.Marker({color:'#3c9c75'}).setLngLat(center).setPopup(new maplibregl.Popup().setHTML('<b>Área central de Rio Pardo</b>Referência para explorar o Centro Histórico.')).addTo(map);
+ const el=document.createElement('div'); el.className='player-pin'; el.textContent='🧍'; window.playerMarker=new maplibregl.Marker({element:el,anchor:'center'}).setLngLat(player).addTo(map);
+});
+
+function enterPlayMode(coords,label){
+ isPlaying=true;
+ if(coords){player=[coords[0],coords[1]];}
+ document.getElementById('destinationPanel').classList.add('hidden');
+ document.getElementById('changeDestination').classList.add('visible');
+ document.getElementById('gamebar').classList.add('visible');
+ document.getElementById('gamehint').classList.add('visible');
+ document.getElementById('legend').classList.add('visible');
+ if(window.playerMarker) window.playerMarker.setLngLat(player);
+ map.flyTo({center:player,zoom:17.2,pitch:58,bearing:0,duration:1100});
+ document.getElementById('modeLabel').textContent=label||'A pé';
+ startGame();
+}
+function showDestinations(){
+ isPlaying=false;
+ held.clear();
+ document.getElementById('destinationPanel').classList.remove('hidden');
+ document.getElementById('changeDestination').classList.remove('visible');
+ document.getElementById('gamebar').classList.remove('visible');
+ document.getElementById('gamehint').classList.remove('visible');
+ document.getElementById('legend').classList.remove('visible');
+}
+function startGame(){if(gameStarted)return;gameStarted=true;last=performance.now();requestAnimationFrame(gameLoop)}
+function gameLoop(t){let dt=Math.min((t-last)/1000,.06);last=t;let turn=(held.has('right')?1:0)-(held.has('left')?1:0);let forward=(held.has('forward')?1:0)-(held.has('back')?1:0);heading+=turn*(driving?1.8:2.4)*dt;let speed=driving?13:3.1;if(forward<0)speed*=driving?-.48:-.65;let distance=speed*forward*dt;let lat=player[1]*Math.PI/180;let dLat=distance*Math.cos(heading)/111320;let dLon=distance*Math.sin(heading)/(111320*Math.cos(lat));if(forward!==0){player[0]+=dLon;player[1]+=dLat;}if(window.playerMarker){window.playerMarker.setLngLat(player);window.playerMarker.getElement().textContent=driving?'🚗':'🧍';window.playerMarker.getElement().style.transform=`rotate(${heading*180/Math.PI}deg)`;}if(isPlaying && (forward!==0 || turn!==0)){map.jumpTo({center:player,bearing:-heading*180/Math.PI,pitch:driving?65:58,zoom:driving?17:17.2});}requestAnimationFrame(gameLoop)}
+function setMove(el,key){const down=e=>{e.preventDefault();held.add(key);startGame();el.classList.add('active')};const up=e=>{e.preventDefault();held.delete(key);el.classList.remove('active')};el.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(n=>el.addEventListener(n,up));}
+document.querySelectorAll('[data-move]').forEach(b=>setMove(b,b.dataset.move));
+document.getElementById('carToggle').onclick=()=>{driving=!driving;document.getElementById('carToggle').textContent=driving?'SAIR DO CARRO':'ENTRAR NO CARRO';document.getElementById('modeLabel').textContent=driving?'Dirigindo':'A pé';startGame();};
+document.getElementById('look').onclick=()=>map.easeTo({pitch:driving?65:58,zoom:driving?17:17.2,duration:500});
+
+document.getElementById('tilt').onclick=()=>map.easeTo({pitch:62,zoom:15.3,duration:900});
+document.getElementById('top').onclick=()=>map.easeTo({pitch:0,bearing:0,zoom:14.5,duration:900});
+document.getElementById('station').onclick=()=>{heading=0;enterPlayMode(station,'A pé — Estação Higino')};
+document.getElementById('center').onclick=()=>{heading=0;enterPlayMode(center,'A pé — Centro Histórico')};
+document.getElementById('wide').onclick=()=>{heading=0;enterPlayMode(center,'Explorando Rio Pardo')};
+document.getElementById('changeDestination').onclick=showDestinations;
+map.on('click',e=>{if(!document.getElementById('destinationPanel').classList.contains('hidden')){heading=0;enterPlayMode([e.lngLat.lng,e.lngLat.lat],'A pé — destino escolhido no mapa');}});
+</script></body></html>
