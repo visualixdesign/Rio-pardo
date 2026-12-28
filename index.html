@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#172b24">
+<title>Rio Pardo — Simulador de Vida</title>
+<style>
+*{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#172b24;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#fff;touch-action:none}
+#game{display:block;width:100vw;height:100dvh;background:#9cc58b}
+.hud{position:fixed;z-index:2;left:10px;right:10px;top:10px;display:flex;gap:8px;align-items:flex-start;justify-content:space-between;pointer-events:none}
+.panel{background:#10231fe8;border:1px solid #ffffff30;border-radius:13px;padding:9px 11px;box-shadow:0 3px 12px #0003}
+.brand{font-weight:900;font-size:14px}.sub{font-size:10px;color:#c9ddd1}
+.stats{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.stat{font-size:11px;white-space:nowrap}
+#toast{position:fixed;z-index:5;top:86px;left:50%;transform:translateX(-50%);background:#10231fee;padding:10px 15px;border-radius:20px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center;max-width:90vw}
+#actions{position:fixed;z-index:3;right:12px;bottom:18px;display:grid;grid-template-columns:repeat(2, minmax(82px,auto));gap:8px}
+button{border:1px solid #ffffff55;background:#142c25ed;color:#fff;border-radius:13px;padding:12px 10px;font-weight:750;font-size:12px;box-shadow:0 3px 10px #0003}
+button:active{transform:scale(.96);background:#315b45}
+#pad{position:fixed;z-index:3;left:16px;bottom:22px;width:138px;height:138px;border-radius:50%;background:#10231f88;border:2px solid #ffffff55}
+#stick{position:absolute;width:52px;height:52px;left:41px;top:41px;border-radius:50%;background:#ffffffb8;border:2px solid #fff}
+#hint{position:fixed;bottom:4px;left:50%;transform:translateX(-50%);font-size:9px;color:#f1fff0aa;white-space:nowrap;z-index:2}
+#help{position:fixed;z-index:4;inset:0;background:#07130fbd;display:flex;align-items:center;justify-content:center;padding:20px}
+#help .card{max-width:380px;background:#17372b;border:1px solid #ffffff40;border-radius:20px;padding:22px;box-shadow:0 10px 40px #0008}
+#help h1{font-size:24px;margin:0 0 8px}#help p{line-height:1.45;color:#d8e9dd;font-size:14px}
+#help button{width:100%;margin-top:8px;background:#e3b94f;color:#19271d;border:0}
+@media(min-width:700px){#pad{left:26px;bottom:26px}#actions{right:26px;bottom:26px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div class="hud">
+ <div class="panel"><div class="brand">🌇 RIO PARDO</div><div class="sub">Simulador de vida • Protótipo</div></div>
+ <div class="panel stats"><span class="stat" id="money">💵 R$ 50</span><span class="stat" id="energy">⚡ 85</span><span class="stat" id="hunger">🍔 80</span><span class="stat" id="clock">🕘 08:00</span></div>
+</div>
+<div id="toast"></div>
+<div id="pad"><div id="stick"></div></div>
+<div id="actions">
+ <button data-action="work">🧰 Trabalhar</button>
+ <button data-action="shop">🛒 Mercado</button>
+ <button data-action="home">🏠 Descansar</button>
+ <button data-action="talk">💬 Conversar</button>
+</div>
+<div id="hint">Arraste o controle para andar • toque nos botões para interagir</div>
+<div id="help"><div class="card">
+ <h1>Bem-vindo a Rio Pardo!</h1>
+ <p>Explore uma pequena cidade inspirada no interior gaúcho. Caminhe pela praça, trabalhe para ganhar dinheiro, compre comida e cuide da sua energia.</p>
+ <p><b>Objetivo:</b> construa sua rotina e descubra os lugares da cidade. Este é o primeiro protótipo; o mapa e os pontos reais serão refinados nas próximas versões.</p>
+ <button id="start">COMEÇAR A JOGAR</button>
+ </div></div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W=0,H=0,dpr=1, world={w:1500,h:1100}, player={x:750,y:570}, money=50,energy=85,hunger=80,minutes=480;
+let keys={x:0,y:0},toastTimer;
+const buildings=[
+ {x:120,y:120,w:250,h:145,c:'#d9c9a0',name:'Prefeitura',emoji:'🏛️'},
+ {x:1120,y:110,w:250,h:170,c:'#e6d8bd',name:'Mercado',emoji:'🛒'},
+ {x:110,y:820,w:270,h:150,c:'#e9dfc7',name:'Sua casa',emoji:'🏠'},
+ {x:1120,y:810,w:250,h:150,c:'#d6c6a4',name:'Oficina',emoji:'🧰'},
+ {x:600,y:80,w:300,h:130,c:'#e9dfc7',name:'Igreja',emoji:'⛪'}
+];
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);resize();
+function rounded(x,y,w,h,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ let scale=Math.min(W/850,H/620,1.25),camX=player.x-W/(2*scale),camY=player.y-H/(2*scale);
+ ctx.save();ctx.scale(scale,scale);ctx.translate(-camX,-camY);
+ ctx.fillStyle='#9cc58b';ctx.fillRect(0,0,world.w,world.h);
+ // blocks and streets
+ ctx.fillStyle='#b9b9a3';ctx.fillRect(0,475,1500,150);ctx.fillRect(675,0,150,1100);
+ ctx.fillStyle='#e9e3ce';ctx.fillRect(0,485,1500,5);ctx.fillRect(0,610,1500,5);ctx.fillRect(685,0,5,1100);ctx.fillRect(810,0,5,1100);
+ ctx.strokeStyle='#f8f0ce';ctx.lineWidth=3;ctx.setLineDash([22,18]);ctx.beginPath();ctx.moveTo(0,550);ctx.lineTo(1500,550);ctx.moveTo(750,0);ctx.lineTo(750,1100);ctx.stroke();ctx.setLineDash([]);
+ // square
+ rounded(490,390,520,300,26,'#6eaa6b');rounded(520,420,460,240,20,'#c6b98e');
+ for(let i=0;i<12;i++){let x=550+(i%4)*125,y=445+Math.floor(i/4)*85;ctx.fillStyle='#39734c';ctx.beginPath();ctx.arc(x,y,19,0,7);ctx.fill();ctx.fillStyle='#6c4b2d';ctx.fillRect(x-3,y+12,6,18)}
+ rounded(695,505,110,70,10,'#e8dfc8');ctx.fillStyle='#9a5c42';ctx.font='bold 18px system-ui';ctx.fillText('PRAÇA',716,545);
+ // buildings
+ for(const b of buildings){rounded(b.x+7,b.y+9,b.w,b.h,9,'#0002');rounded(b.x,b.y,b.w,b.h,9,b.c);ctx.fillStyle='#986c4e';ctx.fillRect(b.x+b.w*.12,b.y+b.h*.38,b.w*.76,8);ctx.fillStyle='#6a9a9b';for(let i=0;i<3;i++)ctx.fillRect(b.x+25+i*65,b.y+55,34,42);ctx.fillStyle='#493b31';ctx.font='bold 16px system-ui';ctx.fillText(b.emoji+' '+b.name,b.x+12,b.y+b.h-15)}
+ // decorative trees
+ for(let i=0;i<36;i++){let x=(i*197+90)%1450,y=(i*137+40)%1050;if((x>460&&x<1040&&y>360&&y<720)||(x>650&&x<850)||(y>470&&y<630))continue;ctx.fillStyle='#477d4d';ctx.beginPath();ctx.arc(x,y,18,0,7);ctx.fill();ctx.fillStyle='#6b4a2e';ctx.fillRect(x-3,y+12,6,15)}
+ // people
+ for(let i=0;i<7;i++){let x=430+(i*91)%620,y=350+(i*67)%360;ctx.fillStyle='#333';ctx.beginPath();ctx.arc(x,y,7,0,7);ctx.fill();ctx.fillStyle=['#d65c48','#4b6f9d','#e2b64f'][i%3];ctx.fillRect(x-6,y+7,12,18)}
+ // player
+ ctx.fillStyle='#0003';ctx.beginPath();ctx.ellipse(player.x,player.y+14,14,7,0,0,7);ctx.fill();
+ ctx.fillStyle='#273b52';ctx.fillRect(player.x-9,player.y-2,18,23);ctx.fillStyle='#e8b68e';ctx.beginPath();ctx.arc(player.x,player.y-12,9,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 11px system-ui';ctx.fillText('Você',player.x-13,player.y-30);
+ ctx.restore();
+ document.getElementById('money').textContent='💵 R$ '+money;
+ document.getElementById('energy').textContent='⚡ '+Math.round(energy);
+ document.getElementById('hunger').textContent='🍔 '+Math.round(hunger);
+ document.getElementById('clock').textContent='🕘 '+String(Math.floor(minutes/60)%24).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
+}
+function toast(t){let el=document.getElementById('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.opacity=0,2300)}
+function act(a){
+ if(a==='work'){if(energy<15){toast('Você está cansado. Vá para casa descansar!');return}money+=35;energy-=15;minutes+=60;toast('Você fez um serviço pela cidade e ganhou R$ 35!')}
+ if(a==='shop'){if(money<12){toast('Você precisa de R$ 12 para comprar comida.');return}money-=12;hunger=Math.min(100,hunger+35);minutes+=15;toast('Compras feitas! Fome recuperada.')}
+ if(a==='home'){energy=Math.min(100,energy+45);hunger=Math.max(0,hunger-8);minutes+=120;toast('Você descansou em casa. Energia recuperada!')}
+ if(a==='talk'){money+=5;minutes+=10;toast('Você conversou com um morador. Ele agradeceu e deu R$ 5!')}
+ draw();
+}
+document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>act(b.dataset.action)));
+let pad=document.getElementById('pad'),stick=document.getElementById('stick'),drag=false;
+function moveStick(e){let r=pad.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy),max=43;if(len>max){dx=dx/len*max;dy=dy/len*max}stick.style.left=(43+dx)+'px';stick.style.top=(43+dy)+'px';keys.x=dx/max;keys.y=dy/max}
+pad.addEventListener('pointerdown',e=>{drag=true;pad.setPointerCapture(e.pointerId);moveStick(e)});
+pad.addEventListener('pointermove',e=>{if(drag)moveStick(e)});
+function stop(){drag=false;keys.x=keys.y=0;stick.style.left='41px';stick.style.top='41px'}
+pad.addEventListener('pointerup',stop);pad.addEventListener('pointercancel',stop);
+document.getElementById('start').onclick=()=>document.getElementById('help').style.display='none';
+function loop(){if(Math.abs(keys.x)+Math.abs(keys.y)>.1){player.x=Math.max(25,Math.min(world.w-25,player.x+keys.x*2.8));player.y=Math.max(25,Math.min(world.h-25,player.y+keys.y*2.8));energy=Math.max(0,energy-.008);hunger=Math.max(0,hunger-.004);minutes+=.015;draw()}requestAnimationFrame(loop)}
+draw();loop();
+</script>
+</body></html>
