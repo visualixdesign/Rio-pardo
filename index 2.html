@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>JOGO DA CIDADE HISTÓRICA — Rio Pardo 3D</title>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;font-family:Arial,sans-serif}#map{position:absolute;inset:0}.panel{position:absolute;z-index:5;top:14px;left:14px;width:min(340px,calc(100vw - 28px));padding:15px 16px;border-radius:15px;background:rgba(12,20,27,.92);color:#fff;box-shadow:0 8px 30px #0006;backdrop-filter:blur(8px)}h1{font-size:17px;line-height:1.2;margin:0 0 5px;letter-spacing:.3px}.sub{font-size:12px;color:#b8c7d2;margin-bottom:12px}.status{font-size:11px;color:#8fe0ad;margin:0 0 10px}.actions{display:flex;flex-wrap:wrap;gap:7px}.actions button{border:1px solid #526473;background:#243542;color:#fff;padding:9px 11px;border-radius:9px;font-size:12px;font-weight:700}.actions button:active{background:#38566a}.note{font-size:10px;line-height:1.4;color:#aab8c3;margin-top:11px}.legend{position:absolute;z-index:5;bottom:18px;left:14px;background:#111d25e8;color:#fff;padding:10px 12px;border-radius:10px;font-size:11px;line-height:1.6}.legend b{color:#8fe0ad}.maplibregl-ctrl-group{border-radius:10px!important;overflow:hidden}.maplibregl-popup-content{font:13px Arial;padding:12px;border-radius:10px}.maplibregl-popup-content b{display:block;margin-bottom:4px}.maplibregl-ctrl-attrib{font-size:9px}
+</style></head>
+<body><div id="map"></div>
+<div class="panel"><h1>JOGO DA CIDADE HISTÓRICA</h1><div class="sub">Rio Pardo — RS · Base geográfica 3D</div><div class="status">● Mapa real carregado de dados cartográficos abertos</div><div class="actions"><button id="tilt">VISTA 3D</button><button id="top">VISTA DE CIMA</button><button id="station">ESTAÇÃO — HIGINO</button><button id="center">CENTRO HISTÓRICO</button><button id="wide">CIDADE INTEIRA</button></div><div class="note">Ruas e edifícios dependem da cobertura do OpenStreetMap. A extrusão mostra volumes aproximados, não fachadas fotografadas. Use esta base para orientar a reconstrução detalhada.</div></div>
+<div class="legend"><b>BASE CARTOGRÁFICA</b><br>Ruas · quadras · edifícios mapeados<br>Estação Central — Higino Leitão</div>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+const center=[-52.3730,-29.9895], station=[-52.38386,-29.97964];
+const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center,zoom:14.7,pitch:58,bearing:-12,antialias:true});
+map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
+map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-right');
+map.on('load',()=>{
+ const layers=map.getStyle().layers; let labelId=layers.find(l=>l.type==='symbol'&&l.layout&&l.layout['text-field'])?.id;
+ map.addLayer({id:'rp-buildings-3d',source:'openmaptiles','source-layer':'building',type:'fill-extrusion',minzoom:13,paint:{'fill-extrusion-color':['interpolate',['linear'],['coalesce',['get','render_height'],['get','height'],8],0,'#b8a994',12,'#c9bba8',35,'#938779',80,'#77766f'],'fill-extrusion-height':['max',3,['coalesce',['get','render_height'],['get','height'],8]],'fill-extrusion-base':['coalesce',['get','render_min_height'],['get','min_height'],0],'fill-extrusion-opacity':0.88}},labelId);
+ new maplibregl.Marker({color:'#e0a13a'}).setLngLat(station).setPopup(new maplibregl.Popup().setHTML('<b>Estação Férrea Central</b>Higino Leitão — localização indicada pela Prefeitura para a Estação Central.')).addTo(map);
+ new maplibregl.Marker({color:'#3c9c75'}).setLngLat(center).setPopup(new maplibregl.Popup().setHTML('<b>Área central de Rio Pardo</b>Referência para explorar o Centro Histórico.')).addTo(map);
+});
+document.getElementById('tilt').onclick=()=>map.easeTo({pitch:62,zoom:15.3,duration:900});
+document.getElementById('top').onclick=()=>map.easeTo({pitch:0,bearing:0,zoom:14.5,duration:900});
+document.getElementById('station').onclick=()=>map.flyTo({center:station,zoom:17,pitch:60,bearing:-15,duration:1400});
+document.getElementById('center').onclick=()=>map.flyTo({center,zoom:16.2,pitch:58,bearing:-12,duration:1400});
+document.getElementById('wide').onclick=()=>map.flyTo({center,zoom:13.1,pitch:48,bearing:0,duration:1400});
+</script></body></html>
